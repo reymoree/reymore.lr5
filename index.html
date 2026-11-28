@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Список задач · React</title>
+  <style>
+    :root {
+      --text: #6b6375;
+      --text-h: #08060d;
+      --bg: #fff;
+      --border: #e5e4e7;
+      --accent: #7c3aed;
+      --accent-bg: rgba(124, 58, 237, 0.1);
+      --accent-border: rgba(124, 58, 237, 0.4);
+      --surface: #f8f7fc;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+      --radius: 12px;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color-scheme: light dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --text: #9ca3af;
+        --text-h: #f3f4f6;
+        --bg: #16171d;
+        --border: #2e303a;
+        --accent: #a78bfa;
+        --accent-bg: rgba(167, 139, 250, 0.12);
+        --accent-border: rgba(167, 139, 250, 0.35);
+        --surface: #1f2028;
+        --shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    .app-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .app-header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-h);
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.95rem;
+      opacity: 0.85;
+    }
+
+    .app-main {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Form */
+    .add-task-form {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    .add-task-input {
+      flex: 1;
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text-h);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .add-task-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-bg);
+    }
+
+    .add-task-input::placeholder {
+      color: var(--text);
+      opacity: 0.7;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 0.6rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s, background 0.15s;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-add {
+      background: var(--accent);
+      color: #fff;
+      padding: 0.75rem 1.25rem;
+    }
+
+    .btn-add:hover {
+      filter: brightness(1.1);
+    }
+
+    .btn-edit {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-edit:hover {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--text-h);
+    }
+
+    .btn-save {
+      background: #16a34a;
+      color: #fff;
+    }
+
+    .btn-save:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn-delete {
+      background: transparent;
+      color: #ef4444;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-delete:hover {
+      background: #fef2f2;
+      border-color: #ef4444;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-delete {
+        border-color: #7f1d1d;
+      }
+      .btn-delete:hover {
+        background: #450a0a;
+      }
+    }
+
+    /* Filter */
+    .filter {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem 1.5rem;
+      padding: 0.85rem 1rem;
+      background: var(--surface);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .filter-label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      color: var(--text-h);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .filter-label input {
+      width: 1.1rem;
+      height: 1.1rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .stats {
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    /* Task list */
+    .task-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      transition: background 0.2s, border-color 0.2s, opacity 0.2s;
+    }
+
+    .task-item.completed {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      opacity: 0.9;
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+      color: var(--text);
+    }
+
+    .task-main {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-checkbox {
+      width: 1.2rem;
+      height: 1.2rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-text {
+      font-size: 1rem;
+      color: var(--text-h);
+      word-break: break-word;
+    }
+
+    .task-edit-input {
+      flex: 1;
+      padding: 0.4rem 0.6rem;
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text-h);
+      outline: none;
+      font-family: inherit;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text);
+      font-size: 1.05rem;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      margin: 0;
+    }
+
+    @media (max-width: 520px) {
+      .task-item {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .task-actions {
+        justify-content: flex-end;
+      }
+      .add-task-form {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const STORAGE_KEY = 'react-todo-tasks';
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved ? JSON.parse(saved) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function Task({ task, onToggle, onDelete, onEdit }) {
+      const [isEditing, setIsEditing] = useState(false);
+      const [editText, setEditText] = useState(task.text);
+
+      const handleSave = () => {
+        if (editText.trim()) {
+          onEdit(task.id, editText.trim());
+          setIsEditing(false);
+        }
+      };
+
+      const handleKeyDown = (e) => {
+        if (e.key === 'Enter') handleSave();
+        if (e.key === 'Escape') {
+          setEditText(task.text);
+          setIsEditing(false);
+        }
+      };
+
+      return (
+        <li className={`task-item ${task.completed ? 'completed' : ''}`}>
+          <div className="task-main">
+            <input
+              type="checkbox"
+              checked={task.completed}
+              onChange={() => onToggle(task.id)}
+              className="task-checkbox"
+              aria-label="Отметить выполненной"
+            />
+            {isEditing ? (
+              <input
+                type="text"
+                value={editText}
+                onChange={(e) => setEditText(e.target.value)}
+                onKeyDown={handleKeyDown}
+                className="task-edit-input"
+                autoFocus
+              />
+            ) : (
+              <span className="task-text">{task.text}</span>
+            )}
+          </div>
+          <div className="task-actions">
+            {isEditing ? (
+              <button onClick={handleSave} className="btn btn-save">
+                Сохранить
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  setEditText(task.text);
+                  setIsEditing(true);
+                }}
+                className="btn btn-edit"
+              >
+                Редактировать
+              </button>
+            )}
+            <button onClick={() => onDelete(task.id)} className="btn btn-delete">
+              Удалить
+            </button>
+          </div>
+        </li>
+      );
+    }
+
+    function TaskList({ tasks, onToggle, onDelete, onEdit }) {
+      if (tasks.length === 0) {
+        return <p className="empty-message">Нет задач для отображения</p>;
+      }
+      return (
+        <ul className="task-list">
+          {tasks.map((task) => (
+            <Task
+              key={task.id}
+              task={task}
+              onToggle={onToggle}
+              onDelete={onDelete}
+              onEdit={onEdit}
+            />
+          ))}
+        </ul>
+      );
+    }
+
+    function AddTaskForm({ onAdd }) {
+      const [text, setText] = useState('');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (text.trim()) {
+          onAdd(text.trim());
+          setText('');
+        }
+      };
+
+      return (
+        <form className="add-task-form" onSubmit={handleSubmit}>
+          <input
+            type="text"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Введите название задачи..."
+            className="add-task-input"
+          />
+          <button type="submit" className="btn btn-add">
+            Добавить
+          </button>
+        </form>
+      );
+    }
+
+    function Filter({ showCompleted, showActive, onShowCompletedChange, onShowActiveChange }) {
+      return (
+        <div className="filter">
+          <label className="filter-label">
+            <input
+              type="checkbox"
+              checked={showCompleted}
+              onChange={(e) => onShowCompletedChange(e.target.checked)}
+            />
+            Показать выполненные задачи
+          </label>
+          <label className="filter-label">
+            <input
+              type="checkbox"
+              checked={showActive}
+              onChange={(e) => onShowActiveChange(e.target.checked)}
+            />
+            Показать невыполненные задачи
+          </label>
+        </div>
+      );
+    }
+
+    function App() {
+      const [tasks, setTasks] = useState(loadTasks);
+      const [showCompleted, setShowCompleted] = useState(true);
+      const [showActive, setShowActive] = useState(true);
+
+      useEffect(() => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+      }, [tasks]);
+
+      const addTask = (text) => {
+        setTasks((prev) => [
+          ...prev,
+          { id: Date.now(), text, completed: false },
+        ]);
+      };
+
+      const toggleTask = (id) => {
+        setTasks((prev) =>
+          prev.map((task) =>
+            task.id === id ? { ...task, completed: !task.completed } : task
+          )
+        );
+      };
+
+      const deleteTask = (id) => {
+        setTasks((prev) => prev.filter((task) => task.id !== id));
+      };
+
+      const editTask = (id, newText) => {
+        setTasks((prev) =>
+          prev.map((task) => (task.id === id ? { ...task, text: newText } : task))
+        );
+      };
+
+      const filteredTasks = tasks.filter((task) => {
+        if (task.completed && !showCompleted) return false;
+        if (!task.completed && !showActive) return false;
+        return true;
+      });
+
+      const completedCount = tasks.filter((t) => t.completed).length;
+      const activeCount = tasks.length - completedCount;
+
+      return (
+        <div className="app">
+          <header className="app-header">
+            <h1>Список задач</h1>
+            <p className="subtitle">Лабораторная работа 5 · Основы React</p>
+          </header>
+
+          <main className="app-main">
+            <AddTaskForm onAdd={addTask} />
+
+            <Filter
+              showCompleted={showCompleted}
+              showActive={showActive}
+              onShowCompletedChange={setShowCompleted}
+              onShowActiveChange={setShowActive}
+            />
+
+            <div className="stats">
+              Всего: {tasks.length} · Активных: {activeCount} · Выполненных: {completedCount}
+            </div>
+
+            <TaskList
+              tasks={filteredTasks}
+              onToggle={toggleTask}
+              onDelete={deleteTask}
+              onEdit={editTask}
+            />
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
